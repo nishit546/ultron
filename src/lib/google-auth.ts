@@ -67,10 +67,24 @@ export function isGoogleOAuthConfigured(): boolean {
 }
 
 export function getRedirectUri(origin: string): string {
+  const isProduction = process.env.NODE_ENV === "production";
+  const appUrl = process.env.APP_URL?.trim();
+
+  if (isProduction && appUrl) {
+    const canonicalUrl = new URL(appUrl);
+
+    if (canonicalUrl.protocol !== "https:") {
+      throw new Error("APP_URL must use HTTPS in production.");
+    }
+
+    return `${canonicalUrl.origin}/api/auth/google/callback`;
+  }
+
   if (process.env.GOOGLE_REDIRECT_URI && origin.includes("localhost")) {
     return process.env.GOOGLE_REDIRECT_URI;
   }
-  return `${origin}/api/auth/google/callback`;
+
+  return `${origin.replace(/\/+$/, "")}/api/auth/google/callback`;
 }
 
 export async function saveGoogleSession(session: GoogleSession): Promise<void> {
